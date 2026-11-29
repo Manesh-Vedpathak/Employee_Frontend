@@ -14,7 +14,9 @@ import {
     FaShieldAlt,
     FaHome,
     FaUser,
-    FaLock
+    FaLock,
+    FaEye,
+    FaEyeSlash
 } from "react-icons/fa";
 
 import "./Auth.css";
@@ -25,12 +27,15 @@ function Login() {
 
     const [showForgot, setShowForgot] = useState(false);
 
+    const [showPassword, setShowPassword] = useState(false);
+
     const [login, setLogin] = useState({
         username: "",
         password: ""
     });
 
     const [loading, setLoading] = useState(false);
+
 
     // HANDLE INPUT
     const handleChange = (e) => {
@@ -39,6 +44,14 @@ function Login() {
             ...login,
             [e.target.name]: e.target.value
         });
+
+    };
+
+
+    // TOGGLE PASSWORD VISIBILITY
+    const togglePassword = () => {
+
+        setShowPassword((previous) => !previous);
 
     };
 
@@ -474,6 +487,8 @@ function Login() {
 
                                         <form onSubmit={handleSubmit}>
 
+                                            {/* USERNAME */}
+
                                             <div className="auth-input-group">
 
                                                 <label>
@@ -499,6 +514,8 @@ function Login() {
                                             </div>
 
 
+                                            {/* PASSWORD */}
+
                                             <div className="auth-input-group">
 
                                                 <div className="auth-label-row">
@@ -518,12 +535,17 @@ function Login() {
                                                 </div>
 
 
-                                                <div className="auth-input-wrapper">
+                                                <div className="auth-input-wrapper auth-password-wrapper">
 
-                                                    <FaLock />
+                                                    <FaLock className="auth-password-lock" />
 
                                                     <input
-                                                        type="password"
+                                                        className="auth-password-input"
+                                                        type={
+                                                            showPassword
+                                                                ? "text"
+                                                                : "password"
+                                                        }
                                                         name="password"
                                                         placeholder="Enter your password"
                                                         value={login.password}
@@ -532,10 +554,36 @@ function Login() {
                                                         required
                                                     />
 
+                                                    <button
+                                                        type="button"
+                                                        className="auth-password-toggle"
+                                                        onClick={togglePassword}
+                                                        aria-label={
+                                                            showPassword
+                                                                ? "Hide password"
+                                                                : "Show password"
+                                                        }
+                                                        aria-pressed={showPassword}
+                                                        title={
+                                                            showPassword
+                                                                ? "Hide password"
+                                                                : "Show password"
+                                                        }
+                                                    >
+
+                                                        {showPassword
+                                                            ? <FaEyeSlash />
+                                                            : <FaEye />
+                                                        }
+
+                                                    </button>
+
                                                 </div>
 
                                             </div>
 
+
+                                            {/* SIGN IN BUTTON */}
 
                                             <button
                                                 type="submit"
@@ -575,6 +623,8 @@ function Login() {
 
                                         </div>
 
+
+                                        {/* SECURITY NOTE */}
 
                                         <div className="auth-security-note">
 
