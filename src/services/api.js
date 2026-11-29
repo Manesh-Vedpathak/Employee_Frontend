@@ -1,21 +1,30 @@
 import axios from "axios";
 
 const API = axios.create({
-    baseURL: "http://localhost:8080/api",
+    baseURL: "https://employee-backend-rwgr.onrender.com/api",
     headers: {
         "Content-Type": "application/json"
     }
 });
 
-// Add JWT token only to protected requests
+// ==========================================
+// REQUEST INTERCEPTOR
+// ==========================================
+
 API.interceptors.request.use(
     (config) => {
 
-        // Do NOT send old JWT token to login/register
-        if (
-            config.url !== "/auth/login" &&
-            config.url !== "/auth/register"
-        ) {
+        // Do not send an old JWT token to login/register
+        const publicEndpoints = [
+            "/auth/login",
+            "/auth/register"
+        ];
+
+        const isPublicEndpoint = publicEndpoints.some(
+            endpoint => config.url?.replace(/\/$/, "").endsWith(endpoint)
+        );
+
+        if (!isPublicEndpoint) {
 
             const token = localStorage.getItem("token");
 
@@ -27,14 +36,16 @@ API.interceptors.request.use(
         return config;
     },
 
-    (error) => {
-        return Promise.reject(error);
-    }
+    (error) => Promise.reject(error)
 );
 
 
-// Handle authentication errors
+// ==========================================
+// RESPONSE INTERCEPTOR
+// ==========================================
+
 API.interceptors.response.use(
+
     (response) => response,
 
     (error) => {
@@ -43,22 +54,22 @@ API.interceptors.response.use(
 
             const status = error.response.status;
 
-            // Token expired/invalid
-            if (status === 401 || status === 403) {
+            const requestUrl = error.config?.url || "";
 
-                // Don't redirect when login itself fails
-                if (
-                    error.config &&
-                    error.config.url !== "/auth/login"
-                ) {
+            const isLoginOrRegister =
+                requestUrl.includes("/auth/login") ||
+                requestUrl.includes("/auth/register");
 
-                    localStorage.removeItem("token");
-                    localStorage.removeItem("role");
-                    localStorage.removeItem("employeeId");
-                    localStorage.removeItem("username");
+            // Only clear session for unauthorized requests.
+            // 403 can mean insufficient permissions, not an expired token.
+            if (status === 401 && !isLoginOrRegister) {
 
-                    window.location.href = "/";
-                }
+                localStorage.removeItem("token");
+                localStorage.removeItem("role");
+                localStorage.removeItem("employeeId");
+                localStorage.removeItem("username");
+
+                window.location.href = "/";
             }
         }
 
