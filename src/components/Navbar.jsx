@@ -1,81 +1,115 @@
 import { useNavigate } from "react-router-dom";
+
 import {
-   
-    FaSignOutAlt
+    FaSignOutAlt,
+    FaBars,
+    FaBuilding
 } from "react-icons/fa";
+
+import "./DashboardResponsive.css";
 
 function Navbar() {
 
     const navigate = useNavigate();
 
-  
     const role = localStorage.getItem("role");
 
     const logout = () => {
-        localStorage.clear();
-        navigate("/");
+
+        localStorage.removeItem("token");
+        localStorage.removeItem("role");
+        localStorage.removeItem("username");
+        localStorage.removeItem("employeeId");
+
+        navigate("/", { replace: true });
     };
 
-    const today = new Date().toLocaleDateString();
-    const time = new Date().toLocaleTimeString();
+    const openSidebar = () => {
+
+        window.dispatchEvent(
+            new Event("toggle-mobile-sidebar")
+        );
+
+    };
+
+    const today = new Date().toLocaleDateString(
+        "en-IN",
+        {
+            day: "2-digit",
+            month: "short",
+            year: "numeric"
+        }
+    );
+
+    const time = new Date().toLocaleTimeString(
+        "en-IN",
+        {
+            hour: "2-digit",
+            minute: "2-digit",
+            hour12: true
+        }
+    );
 
     return (
 
-        <nav
-            className="navbar navbar-expand-lg shadow"
-            style={{
-                background: "linear-gradient(90deg,#0d6efd,#6610f2)"
-            }}
-        >
+        <nav className="dashboard-navbar">
 
-            <div className="container-fluid">
+            <div className="dashboard-navbar-left">
 
-                <h4 className="text-white fw-bold m-0">
-                    Employee Management System
-                </h4>
+                <button
+                    type="button"
+                    className="dashboard-hamburger"
+                    onClick={openSidebar}
+                    aria-label="Open navigation menu"
+                >
+                    <FaBars />
+                </button>
 
-                <div className="d-flex align-items-center">
+                <div className="dashboard-brand-icon">
+                    <FaBuilding />
+                </div>
 
-                    <div className="text-white me-4 text-end">
+                <div className="dashboard-brand-text">
+                    <h4>
+                        Employee<span>Hub</span>
+                    </h4>
 
-                        <div>
-                            
-                            {today}
-                        </div>
+                    <small>
+                        Employee Management System
+                    </small>
+                </div>
 
-                        <small>{time}</small>
+            </div>
 
-                    </div>
+            <div className="dashboard-navbar-right">
 
-                   
+                <div className="dashboard-date">
 
-                    <div className="text-white me-4">
+                    <strong>{today}</strong>
 
-                       
-
-                        <small>{role}</small>
-
-                    </div>
-
-                    <button
-                        className="btn btn-danger"
-                        style={{
-                            borderRadius: "10px"
-                        }}
-                        onClick={logout}
-                    >
-                        <FaSignOutAlt className="me-2"/>
-                        Logout
-                    </button>
+                    <small>{time}</small>
 
                 </div>
+
+                <div className="dashboard-role">
+                    {role || "USER"}
+                </div>
+
+                <button
+                    type="button"
+                    className="dashboard-logout-btn"
+                    onClick={logout}
+                >
+                    <FaSignOutAlt />
+
+                    <span>Logout</span>
+                </button>
 
             </div>
 
         </nav>
 
     );
-
 }
 
 export default Navbar;

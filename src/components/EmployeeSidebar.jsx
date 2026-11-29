@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 
 import {
@@ -7,188 +8,163 @@ import {
     FaClipboardList,
     FaMoneyCheckAlt,
     FaBell,
-    FaUserTie
+    FaUserTie,
+    FaTimes
 } from "react-icons/fa";
+
+import "./DashboardResponsive.css";
 
 function EmployeeSidebar() {
 
     const location = useLocation();
 
+    const [isOpen, setIsOpen] = useState(false);
+
     const username =
-        localStorage.getItem("username");
+        localStorage.getItem("username") || "Employee";
 
+    useEffect(() => {
 
-    const menuStyle = (path) => ({
+        const openMenu = () => setIsOpen(true);
 
-        backgroundColor:
-            location.pathname === path
-                ? "#0d6efd"
-                : "transparent",
+        window.addEventListener(
+            "toggle-mobile-sidebar",
+            openMenu
+        );
 
-        color: "#fff",
+        return () => {
+            window.removeEventListener(
+                "toggle-mobile-sidebar",
+                openMenu
+            );
+        };
 
-        borderRadius: "10px",
+    }, []);
 
-        marginBottom: "8px",
+    useEffect(() => {
+        setIsOpen(false);
+    }, [location.pathname]);
 
-        padding: "12px 15px",
+    const closeSidebar = () => {
+        setIsOpen(false);
+    };
 
-        textDecoration: "none",
-
-        display: "flex",
-
-        alignItems: "center",
-
-        fontWeight: "500",
-
-        transition: "0.3s"
-
-    });
-
+    const menuItems = [
+        {
+            path: "/employee-dashboard",
+            label: "Dashboard",
+            icon: <FaHome />
+        },
+        {
+            path: "/employee/profile",
+            label: "My Profile",
+            icon: <FaUser />
+        },
+        {
+            path: "/employee/attendance",
+            label: "Attendance",
+            icon: <FaCalendarCheck />
+        },
+        {
+            path: "/employee/apply-leave",
+            label: "Apply Leave",
+            icon: <FaClipboardList />
+        },
+        {
+            path: "/employee/my-leaves",
+            label: "My Leave",
+            icon: <FaClipboardList />
+        },
+        {
+            path: "/employee/payroll",
+            label: "Payroll",
+            icon: <FaMoneyCheckAlt />
+        },
+        {
+            path: "/employee/notifications",
+            label: "Notifications",
+            icon: <FaBell />
+        }
+    ];
 
     return (
+        <>
+            {isOpen && (
+                <button
+                    type="button"
+                    className="dashboard-sidebar-overlay"
+                    aria-label="Close navigation menu"
+                    onClick={closeSidebar}
+                />
+            )}
 
-        <div
-            style={{
-                width: "260px",
-                minHeight: "100vh",
-                background:
-                    "linear-gradient(180deg,#0d6efd,#212529)",
-                color: "white",
-                boxShadow:
-                    "3px 0 15px rgba(0,0,0,0.3)"
-            }}
-        >
+            <aside
+                className={`dashboard-sidebar ${
+                    isOpen ? "sidebar-open" : ""
+                }`}
+            >
 
+                <div className="sidebar-header">
 
-            {/* Employee Profile */}
+                    <div className="sidebar-profile-icon">
+                        <FaUserTie />
+                    </div>
 
-            <div className="text-center py-4 border-bottom">
+                    <h3>{username}</h3>
 
-                <FaUserTie size={60} />
+                    <span>Employee Portal</span>
 
-                <h4 className="mt-2 fw-bold">
+                    <button
+                        type="button"
+                        className="sidebar-close-btn"
+                        onClick={closeSidebar}
+                        aria-label="Close sidebar"
+                    >
+                        <FaTimes />
+                    </button>
 
-                    {username || "Employee"}
+                </div>
 
-                </h4>
+                <nav className="sidebar-menu">
 
-                <small className="text-light">
-                    Employee Portal
-                </small>
+                    <div className="sidebar-section-label">
+                        MY WORKSPACE
+                    </div>
 
-            </div>
+                    {menuItems.map((item) => {
 
+                        const isActive =
+                            location.pathname === item.path;
 
-            {/* Menu */}
+                        return (
+                            <Link
+                                key={item.path}
+                                to={item.path}
+                                onClick={closeSidebar}
+                                className={`sidebar-menu-link ${
+                                    isActive ? "active" : ""
+                                }`}
+                            >
+                                <span className="sidebar-menu-icon">
+                                    {item.icon}
+                                </span>
 
-            <div className="p-3">
+                                <span>{item.label}</span>
+                            </Link>
+                        );
 
+                    })}
 
-                {/* Dashboard */}
+                </nav>
 
-                <Link
-                    style={menuStyle("/employee-dashboard")}
-                    to="/employee-dashboard"
-                >
+                <div className="sidebar-footer">
+                    <FaUserTie />
+                    <span>Employee Workspace</span>
+                </div>
 
-                    <FaHome className="me-3" />
-
-                    Dashboard
-
-                </Link>
-
-
-                {/* My Profile */}
-
-                <Link
-                    style={menuStyle("/employee/profile")}
-                    to="/employee/profile"
-                >
-
-                    <FaUser className="me-3" />
-
-                    My Profile
-
-                </Link>
-
-
-                {/* Attendance */}
-
-                <Link
-                    style={menuStyle("/employee/attendance")}
-                    to="/employee/attendance"
-                >
-
-                    <FaCalendarCheck className="me-3" />
-
-                    Attendance
-
-                </Link>
-
-
-                {/* Apply Leave */}
-
-                <Link
-                    style={menuStyle("/employee/apply-leave")}
-                    to="/employee/apply-leave"
-                >
-
-                    <FaClipboardList className="me-3" />
-
-                    Apply Leave
-
-                </Link>
-
-
-                {/* My Leave */}
-
-                <Link
-                    style={menuStyle("/employee/my-leaves")}
-                    to="/employee/my-leaves"
-                >
-
-                    <FaClipboardList className="me-3" />
-
-                    My Leave
-
-                </Link>
-
-
-                {/* Payroll */}
-
-                <Link
-                    style={menuStyle("/employee/payroll")}
-                    to="/employee/payroll"
-                >
-
-                    <FaMoneyCheckAlt className="me-3" />
-
-                    Payroll
-
-                </Link>
-
-
-                {/* Notifications */}
-
-                <Link
-                    style={menuStyle("/employee/notifications")}
-                    to="/employee/notifications"
-                >
-
-                    <FaBell className="me-3" />
-
-                    Notifications
-
-                </Link>
-
-
-            </div>
-
-        </div>
-
+            </aside>
+        </>
     );
-
 }
 
 export default EmployeeSidebar;

@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 
 import {
@@ -11,238 +12,175 @@ import {
     FaFileAlt,
     FaBell,
     FaUserShield,
-    FaHome
+    FaHome,
+    FaTimes
 } from "react-icons/fa";
 
+import "./DashboardResponsive.css";
 
 function AdminSidebar() {
 
     const location = useLocation();
 
+    const [isOpen, setIsOpen] = useState(false);
 
-    // =====================================================
-    // MENU STYLE
-    // =====================================================
+    useEffect(() => {
 
-    const menuStyle = (path) => ({
-        backgroundColor:
-            location.pathname === path
-                ? "#0d6efd"
-                : "transparent",
+        const openMenu = () => setIsOpen(true);
 
-        color: "#fff",
+        window.addEventListener(
+            "toggle-mobile-sidebar",
+            openMenu
+        );
 
-        borderRadius: "10px",
+        return () => {
+            window.removeEventListener(
+                "toggle-mobile-sidebar",
+                openMenu
+            );
+        };
 
-        marginBottom: "8px",
+    }, []);
 
-        padding: "12px 15px",
+    useEffect(() => {
+        setIsOpen(false);
+    }, [location.pathname]);
 
-        textDecoration: "none",
+    const closeSidebar = () => {
+        setIsOpen(false);
+    };
 
-        display: "flex",
-
-        alignItems: "center",
-
-        fontWeight: "500",
-
-        transition: "0.3s"
-    });
-
+    const menuItems = [
+        {
+            path: "/admin/dashboard",
+            label: "Dashboard",
+            icon: <FaHome />
+        },
+        {
+            path: "/admin/employees",
+            label: "Employees",
+            icon: <FaUsers />
+        },
+        {
+            path: "/admin/departments",
+            label: "Departments",
+            icon: <FaBuilding />
+        },
+        {
+            path: "/admin/designations",
+            label: "Designations",
+            icon: <FaUserTie />
+        },
+        {
+            path: "/admin/attendance",
+            label: "Attendance",
+            icon: <FaCalendarCheck />
+        },
+        {
+            path: "/admin/leavelist",
+            label: "Leave Requests",
+            icon: <FaClipboardList />
+        },
+        {
+            path: "/admin/payroll",
+            label: "Payroll",
+            icon: <FaMoneyCheckAlt />
+        },
+        {
+            path: "/admin/notifications",
+            label: "Notifications",
+            icon: <FaBell />
+        },
+        {
+            path: "/admin/reports",
+            label: "Reports",
+            icon: <FaFileAlt />
+        },
+        {
+            path: "/admin/analytics",
+            label: "Analytics",
+            icon: <FaChartBar />
+        }
+    ];
 
     return (
+        <>
+            {isOpen && (
+                <button
+                    type="button"
+                    className="dashboard-sidebar-overlay"
+                    aria-label="Close navigation menu"
+                    onClick={closeSidebar}
+                />
+            )}
 
-        <div
-            style={{
-                width: "260px",
-                minHeight: "100vh",
-
-                background:
-                    "linear-gradient(180deg,#0d6efd,#212529)",
-
-                color: "white",
-
-                boxShadow:
-                    "3px 0 15px rgba(0,0,0,0.3)"
-            }}
-        >
-
-
-            {/* =====================================================
-                ADMIN HEADER
-            ===================================================== */}
-
-            <div
-                className="text-center py-4 border-bottom"
+            <aside
+                className={`dashboard-sidebar ${
+                    isOpen ? "sidebar-open" : ""
+                }`}
             >
 
-                <FaUserShield size={55} />
+                <div className="sidebar-header">
 
-                <h3 className="mt-2 fw-bold">
-                    Admin
-                </h3>
+                    <div className="sidebar-profile-icon">
+                        <FaUserShield />
+                    </div>
 
-                <small className="text-light">
-                    Admin Portal
-                </small>
+                    <h3>Admin</h3>
 
-            </div>
+                    <span>Admin Portal</span>
 
+                    <button
+                        type="button"
+                        className="sidebar-close-btn"
+                        onClick={closeSidebar}
+                        aria-label="Close sidebar"
+                    >
+                        <FaTimes />
+                    </button>
 
-            {/* =====================================================
-                MENU
-            ===================================================== */}
+                </div>
 
-            <div className="p-3">
+                <nav className="sidebar-menu">
 
+                    <div className="sidebar-section-label">
+                        MAIN MENU
+                    </div>
 
-                {/* Dashboard */}
+                    {menuItems.map((item) => {
 
-                <Link
-                    style={menuStyle("/admin/dashboard")}
-                    to="/admin/dashboard"
-                >
+                        const isActive =
+                            location.pathname === item.path;
 
-                    <FaHome className="me-3" />
+                        return (
+                            <Link
+                                key={item.path}
+                                to={item.path}
+                                onClick={closeSidebar}
+                                className={`sidebar-menu-link ${
+                                    isActive ? "active" : ""
+                                }`}
+                            >
+                                <span className="sidebar-menu-icon">
+                                    {item.icon}
+                                </span>
 
-                    Dashboard
+                                <span>{item.label}</span>
+                            </Link>
+                        );
 
-                </Link>
+                    })}
 
+                </nav>
 
-                {/* Employees */}
+                <div className="sidebar-footer">
+                    <FaUserShield />
+                    <span>Secure Admin Portal</span>
+                </div>
 
-                <Link
-                    style={menuStyle("/admin/employees")}
-                    to="/admin/employees"
-                >
-
-                    <FaUsers className="me-3" />
-
-                    Employees
-
-                </Link>
-
-
-                {/* Departments */}
-
-                <Link
-                    style={menuStyle("/admin/departments")}
-                    to="/admin/departments"
-                >
-
-                    <FaBuilding className="me-3" />
-
-                    Departments
-
-                </Link>
-
-
-                {/* Designations */}
-
-                <Link
-                    style={menuStyle("/admin/designations")}
-                    to="/admin/designations"
-                >
-
-                    <FaUserTie className="me-3" />
-
-                    Designations
-
-                </Link>
-
-
-                {/* Attendance */}
-
-                <Link
-                    style={menuStyle("/admin/attendance")}
-                    to="/admin/attendance"
-                >
-
-                    <FaCalendarCheck className="me-3" />
-
-                    Attendance
-
-                </Link>
-
-
-                {/* Leave Requests */}
-
-                <Link
-                    style={menuStyle("/admin/leavelist")}
-                    to="/admin/leavelist"
-                >
-
-                    <FaClipboardList className="me-3" />
-
-                    Leave Requests
-
-                </Link>
-
-
-                {/* Payroll */}
-
-                <Link
-                    style={menuStyle("/admin/payroll")}
-                    to="/admin/payroll"
-                >
-
-                    <FaMoneyCheckAlt className="me-3" />
-
-                    Payroll
-
-                </Link>
-
-
-                {/* Notifications */}
-
-                <Link
-                    style={menuStyle("/admin/notifications")}
-                    to="/admin/notifications"
-                >
-
-                    <FaBell className="me-3" />
-
-                    Notifications
-
-                </Link>
-
-
-                {/* Reports */}
-
-                <Link
-                    style={menuStyle("/admin/reports")}
-                    to="/admin/reports"
-                >
-
-                    <FaFileAlt className="me-3" />
-
-                    Reports
-
-                </Link>
-
-
-                {/* Analytics */}
-
-                <Link
-                    style={menuStyle("/admin/analytics")}
-                    to="/admin/analytics"
-                >
-
-                    <FaChartBar className="me-3" />
-
-                    Analytics
-
-                </Link>
-
-
-            </div>
-
-        </div>
-
+            </aside>
+        </>
     );
-
 }
-
 
 export default AdminSidebar;
