@@ -1,27 +1,125 @@
 import { useEffect, useState } from "react";
+
 import Navbar from "../../components/Navbar";
 import EmployeeSidebar from "../../components/EmployeeSidebar";
 import API from "../../services/api";
+
+
+/* =========================================
+   GET EMPLOYEE PHOTO URL
+========================================= */
+
+const getEmployeePhotoUrl = (photo) => {
+
+    if (!photo) return null;
+
+    // If photo is already a complete URL
+    if (/^https?:\/\//i.test(photo)) {
+        return photo;
+    }
+
+    try {
+
+        // Get deployed backend URL from Axios
+        const backendOrigin = new URL(
+            API.defaults.baseURL
+        ).origin;
+
+        // Get filename from database
+        const fileName = photo.split("/").pop();
+
+        return `${backendOrigin}/uploads/${encodeURIComponent(fileName)}`;
+
+    } catch (error) {
+
+        console.error("Invalid backend URL:", error);
+
+        return null;
+    }
+};
+
+
+/* =========================================
+   EMPLOYEE PROFILE
+========================================= */
 
 function EmployeeProfile() {
 
     const [employee, setEmployee] = useState({});
 
+    const [loading, setLoading] = useState(true);
+
+    const [imageError, setImageError] = useState(false);
+
+
+    /* =====================================
+       LOAD EMPLOYEE PROFILE
+    ===================================== */
+
     useEffect(() => {
+
         loadProfile();
+
     }, []);
 
+
     const loadProfile = async () => {
+
         try {
+
+            setLoading(true);
+
             const response = await API.get("/employee/profile");
+
             setEmployee(response.data);
+
+            setImageError(false);
+
         } catch (error) {
-            console.log(error);
+
+            console.error(
+                "Error loading employee profile:",
+                error
+            );
+
+        } finally {
+
+            setLoading(false);
+
         }
     };
 
+
+    /* =====================================
+       PHOTO URL
+    ===================================== */
+
+    const photoUrl = getEmployeePhotoUrl(employee.photo);
+
+
+    /* =====================================
+       EMPLOYEE INITIALS
+    ===================================== */
+
+    const initials = (
+        `${employee.firstName || ""} ${employee.lastName || ""}`
+    )
+        .trim()
+        .split(/\s+/)
+        .map(name => name.charAt(0))
+        .join("")
+        .substring(0, 2)
+        .toUpperCase();
+
+
+    /* =====================================
+       UI
+    ===================================== */
+
     return (
+
         <>
+
             <Navbar />
 
             <div className="d-flex">
@@ -30,258 +128,342 @@ function EmployeeProfile() {
 
                 <div className="container-fluid p-4">
 
-                    {/* Employee Profile Card */}
+                    {/* PROFILE CARD */}
+
                     <div className="row justify-content-center">
 
                         <div className="col-lg-10">
 
                             <div className="card shadow-lg border-0">
 
-                                {/* Blue Header */}
+                                {/* BLUE HEADER */}
+
                                 <div
                                     className="card-header text-white"
                                     style={{
                                         background:
-                                            "linear-gradient(90deg,#0d6efd,#6610f2)"
+                                            "linear-gradient(90deg,#0d6efd,#6610f2)",
+                                        padding: "22px"
                                     }}
                                 >
 
-                                    <h3 className="mb-0">
+                                    <h3 className="mb-1">
+
                                         👤 Employee Profile
+
                                     </h3>
 
                                     <small>
+
                                         Your personal information and job details
+
                                     </small>
 
                                 </div>
 
+
                                 <div className="card-body p-4">
 
-                                    {/* Profile Photo */}
-                                    <div className="text-center mb-5">
+                                    {loading ? (
 
-                                        {employee.photo ? (
+                                        <div className="text-center p-5">
 
-                                            <img
-                                                src={`http://localhost:8080/uploads/${employee.photo}`}
-                                                alt="Employee"
-                                                width="170"
-                                                height="170"
-                                                className="rounded-circle shadow border border-4 border-primary"
-                                                style={{
-                                                    objectFit: "cover"
-                                                }}
-                                            />
+                                            <div className="spinner-border text-primary"></div>
 
-                                        ) : (
+                                            <p className="mt-3">
+                                                Loading employee profile...
+                                            </p>
 
-                                            <div
-                                                className="rounded-circle bg-light border border-3 border-secondary d-inline-flex justify-content-center align-items-center shadow"
-                                                style={{
-                                                    width: "170px",
-                                                    height: "170px",
-                                                    fontSize: "70px"
-                                                }}
-                                            >
-                                                👤
+                                        </div>
+
+                                    ) : (
+
+                                        <>
+
+                                            {/* =================================
+                                                PROFILE PHOTO
+                                            ================================= */}
+
+                                            <div className="text-center mb-5">
+
+                                                {photoUrl && !imageError ? (
+
+                                                    <img
+                                                        key={employee.photo}
+                                                        src={photoUrl}
+                                                        alt="Employee Profile"
+                                                        width="170"
+                                                        height="170"
+                                                        loading="eager"
+                                                        onError={() => {
+                                                            console.error(
+                                                                "Employee photo failed:",
+                                                                photoUrl
+                                                            );
+                                                            setImageError(true);
+                                                        }}
+                                                        className="rounded-circle shadow border border-4 border-primary"
+                                                        style={{
+                                                            width: "170px",
+                                                            height: "170px",
+                                                            objectFit: "cover",
+                                                            objectPosition: "center",
+                                                            background: "#f1f5f9"
+                                                        }}
+                                                    />
+
+                                                ) : (
+
+                                                    <div
+                                                        className="rounded-circle bg-light border border-3 border-secondary d-inline-flex justify-content-center align-items-center shadow"
+                                                        style={{
+                                                            width: "170px",
+                                                            height: "170px",
+                                                            fontSize: "48px",
+                                                            fontWeight: "700",
+                                                            color: "#0d6efd"
+                                                        }}
+                                                    >
+
+                                                        {initials || "👤"}
+
+                                                    </div>
+
+                                                )}
+
+
+                                                <h3 className="mt-3 mb-1">
+
+                                                    {employee.firstName}{" "}
+                                                    {employee.lastName}
+
+                                                </h3>
+
+
+                                                <span className="badge bg-primary fs-6">
+
+                                                    {employee.designation?.designationName || "Employee"}
+
+                                                </span>
+
                                             </div>
 
-                                        )}
 
-                                        <h3 className="mt-3 mb-1">
+                                            {/* =================================
+                                                PERSONAL INFORMATION
+                                            ================================= */}
 
-                                            {employee.firstName} {employee.lastName}
+                                            <h4 className="text-primary mb-3">
 
-                                        </h3>
+                                                📋 Personal Information
 
-                                        <span className="badge bg-primary fs-6">
+                                            </h4>
 
-                                            {employee.designation?.designationName}
+                                            <hr />
 
-                                        </span>
 
-                                    </div>
+                                            <div className="row">
 
-                                    {/* Personal Information */}
-                                    <h4 className="text-primary mb-3">
-                                        📋 Personal Information
-                                    </h4>
+                                                {/* EMPLOYEE CODE */}
 
-                                    <hr />
+                                                <div className="col-md-6 mb-4">
 
-                                    <div className="row">
+                                                    <label className="fw-bold">
+                                                        Employee Code
+                                                    </label>
 
-                                        {/* Employee Code */}
-                                        <div className="col-md-6 mb-4">
+                                                    <input
+                                                        className="form-control form-control-lg bg-light"
+                                                        value={employee.employeeCode || ""}
+                                                        readOnly
+                                                    />
 
-                                            <label className="fw-bold">
-                                                Employee Code
-                                            </label>
+                                                </div>
 
-                                            <input
-                                                className="form-control form-control-lg bg-light"
-                                                value={employee.employeeCode || ""}
-                                                readOnly
-                                            />
 
-                                        </div>
+                                                {/* EMAIL */}
 
-                                        {/* Email */}
-                                        <div className="col-md-6 mb-4">
+                                                <div className="col-md-6 mb-4">
 
-                                            <label className="fw-bold">
-                                                Email
-                                            </label>
+                                                    <label className="fw-bold">
+                                                        Email
+                                                    </label>
 
-                                            <input
-                                                className="form-control form-control-lg bg-light"
-                                                value={employee.email || ""}
-                                                readOnly
-                                            />
+                                                    <input
+                                                        className="form-control form-control-lg bg-light"
+                                                        value={employee.email || ""}
+                                                        readOnly
+                                                    />
 
-                                        </div>
+                                                </div>
 
-                                        {/* Phone */}
-                                        <div className="col-md-6 mb-4">
 
-                                            <label className="fw-bold">
-                                                Phone Number
-                                            </label>
+                                                {/* PHONE */}
 
-                                            <input
-                                                className="form-control form-control-lg bg-light"
-                                                value={employee.phone || ""}
-                                                readOnly
-                                            />
+                                                <div className="col-md-6 mb-4">
 
-                                        </div>
+                                                    <label className="fw-bold">
+                                                        Phone Number
+                                                    </label>
 
-                                        {/* Gender */}
-                                        <div className="col-md-6 mb-4">
+                                                    <input
+                                                        className="form-control form-control-lg bg-light"
+                                                        value={employee.phone || ""}
+                                                        readOnly
+                                                    />
 
-                                            <label className="fw-bold">
-                                                Gender
-                                            </label>
+                                                </div>
 
-                                            <input
-                                                className="form-control form-control-lg bg-light"
-                                                value={employee.gender || ""}
-                                                readOnly
-                                            />
 
-                                        </div>
+                                                {/* GENDER */}
 
-                                        {/* Date of Birth */}
-                                        <div className="col-md-6 mb-4">
+                                                <div className="col-md-6 mb-4">
 
-                                            <label className="fw-bold">
-                                                Date of Birth
-                                            </label>
+                                                    <label className="fw-bold">
+                                                        Gender
+                                                    </label>
 
-                                            <input
-                                                className="form-control form-control-lg bg-light"
-                                                value={employee.dob || ""}
-                                                readOnly
-                                            />
+                                                    <input
+                                                        className="form-control form-control-lg bg-light"
+                                                        value={employee.gender || ""}
+                                                        readOnly
+                                                    />
 
-                                        </div>
+                                                </div>
 
-                                        {/* Joining Date */}
-                                        <div className="col-md-6 mb-4">
 
-                                            <label className="fw-bold">
-                                                Joining Date
-                                            </label>
+                                                {/* DATE OF BIRTH */}
 
-                                            <input
-                                                className="form-control form-control-lg bg-light"
-                                                value={employee.joiningDate || ""}
-                                                readOnly
-                                            />
+                                                <div className="col-md-6 mb-4">
 
-                                        </div>
+                                                    <label className="fw-bold">
+                                                        Date of Birth
+                                                    </label>
 
-                                        {/* Department */}
-                                        <div className="col-md-6 mb-4">
+                                                    <input
+                                                        className="form-control form-control-lg bg-light"
+                                                        value={employee.dob || ""}
+                                                        readOnly
+                                                    />
 
-                                            <label className="fw-bold">
-                                                Department
-                                            </label>
+                                                </div>
 
-                                            <input
-                                                className="form-control form-control-lg bg-light"
-                                                value={
-                                                    employee.department?.departmentName || ""
-                                                }
-                                                readOnly
-                                            />
 
-                                        </div>
+                                                {/* JOINING DATE */}
 
-                                        {/* Designation */}
-                                        <div className="col-md-6 mb-4">
+                                                <div className="col-md-6 mb-4">
 
-                                            <label className="fw-bold">
-                                                Designation
-                                            </label>
+                                                    <label className="fw-bold">
+                                                        Joining Date
+                                                    </label>
 
-                                            <input
-                                                className="form-control form-control-lg bg-light"
-                                                value={
-                                                    employee.designation?.designationName || ""
-                                                }
-                                                readOnly
-                                            />
+                                                    <input
+                                                        className="form-control form-control-lg bg-light"
+                                                        value={employee.joiningDate || ""}
+                                                        readOnly
+                                                    />
 
-                                        </div>
+                                                </div>
 
-                                        {/* Status */}
-                                        <div className="col-md-6 mb-4">
 
-                                            <label className="fw-bold">
-                                                Status
-                                            </label>
+                                                {/* DEPARTMENT */}
 
-                                            <input
-                                                className="form-control form-control-lg bg-light"
-                                                value={employee.status || ""}
-                                                readOnly
-                                            />
+                                                <div className="col-md-6 mb-4">
 
-                                        </div>
+                                                    <label className="fw-bold">
+                                                        Department
+                                                    </label>
 
-                                        {/* Address */}
-                                        <div className="col-md-12 mb-4">
+                                                    <input
+                                                        className="form-control form-control-lg bg-light"
+                                                        value={
+                                                            employee.department?.departmentName || ""
+                                                        }
+                                                        readOnly
+                                                    />
 
-                                            <label className="fw-bold">
-                                                Address
-                                            </label>
+                                                </div>
 
-                                            <textarea
-                                                className="form-control bg-light"
-                                                rows="4"
-                                                value={employee.address || ""}
-                                                readOnly
-                                            ></textarea>
 
-                                        </div>
+                                                {/* DESIGNATION */}
 
-                                    </div>
+                                                <div className="col-md-6 mb-4">
 
-                                    <hr className="mt-4" />
+                                                    <label className="fw-bold">
+                                                        Designation
+                                                    </label>
 
-                                    {/* Back Button */}
-                                    <div className="text-end">
+                                                    <input
+                                                        className="form-control form-control-lg bg-light"
+                                                        value={
+                                                            employee.designation?.designationName || ""
+                                                        }
+                                                        readOnly
+                                                    />
 
-                                        <button
-                                            className="btn btn-primary btn-lg px-4"
-                                            onClick={() => window.history.back()}
-                                        >
-                                            ⬅ Back
-                                        </button>
+                                                </div>
 
-                                    </div>
+
+                                                {/* STATUS */}
+
+                                                <div className="col-md-6 mb-4">
+
+                                                    <label className="fw-bold">
+                                                        Status
+                                                    </label>
+
+                                                    <input
+                                                        className="form-control form-control-lg bg-light"
+                                                        value={employee.status || ""}
+                                                        readOnly
+                                                    />
+
+                                                </div>
+
+
+                                                {/* ADDRESS */}
+
+                                                <div className="col-md-12 mb-4">
+
+                                                    <label className="fw-bold">
+                                                        Address
+                                                    </label>
+
+                                                    <textarea
+                                                        className="form-control bg-light"
+                                                        rows="4"
+                                                        value={employee.address || ""}
+                                                        readOnly
+                                                    />
+
+                                                </div>
+
+                                            </div>
+
+
+                                            <hr className="mt-4" />
+
+
+                                            {/* BACK BUTTON */}
+
+                                            <div className="text-end">
+
+                                                <button
+                                                    className="btn btn-primary btn-lg px-4"
+                                                    onClick={() =>
+                                                        window.history.back()
+                                                    }
+                                                >
+
+                                                    ⬅ Back
+
+                                                </button>
+
+                                            </div>
+
+                                        </>
+
+                                    )}
 
                                 </div>
 
@@ -294,8 +476,11 @@ function EmployeeProfile() {
                 </div>
 
             </div>
+
         </>
+
     );
+
 }
 
 export default EmployeeProfile;
