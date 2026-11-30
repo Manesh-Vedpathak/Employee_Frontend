@@ -5,55 +5,26 @@ import API from "../../services/api";
 import Navbar from "../../components/Navbar";
 import AdminSidebar from "../../components/AdminSidebar";
 
-/* =========================================
-   EMPLOYEE PHOTO URL
-========================================= */
-
-const getEmployeePhotoUrl = (photo) => {
-
-    if (!photo) return null;
-
-    // Already a complete URL
-    if (/^https?:\/\//i.test(photo)) {
-        return photo;
-    }
-
-    try {
-
-        // Get deployed backend URL from Axios configuration
-        const backendOrigin = new URL(
-            API.defaults.baseURL
-        ).origin;
-
-        // Your database currently stores only the filename
-        const fileName = photo.split("/").pop();
-
-        return `${backendOrigin}/uploads/${encodeURIComponent(fileName)}`;
-
-    } catch (error) {
-
-        console.error("Invalid backend API URL:", error);
-
-        return null;
-    }
-};
-
-
-/* =========================================
-   EMPLOYEE PHOTO COMPONENT
-========================================= */
+// ==========================================
+// EMPLOYEE PHOTO
+// ==========================================
 
 function EmployeePhoto({ employee }) {
 
     const [imageError, setImageError] = useState(false);
 
-    const photoUrl = getEmployeePhotoUrl(employee.photo);
+    const photoUrl =
+        typeof employee.photo === "string" &&
+        /^https?:\/\//i.test(employee.photo)
+            ? employee.photo
+            : null;
 
     const initials = (
         `${employee.firstName || ""} ${employee.lastName || ""}`
     )
         .trim()
         .split(/\s+/)
+        .filter(Boolean)
         .map(name => name.charAt(0))
         .join("")
         .substring(0, 2)
@@ -62,32 +33,28 @@ function EmployeePhoto({ employee }) {
     if (!photoUrl || imageError) {
 
         return (
-
             <div
-                title={employee.firstName || "Employee"}
+                title={`${employee.firstName || ""} ${employee.lastName || ""}`}
+                className="rounded-circle d-flex justify-content-center align-items-center"
                 style={{
                     width: "55px",
                     height: "55px",
-                    borderRadius: "50%",
                     background: "#e3f2fd",
                     color: "#1565c0",
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "center",
                     fontWeight: "700",
                     fontSize: "17px",
-                    border: "2px solid #0d6efd"
+                    border: "2px solid #0d6efd",
+                    flexShrink: 0
                 }}
             >
                 {initials || "EM"}
             </div>
-
         );
     }
 
     return (
-
         <img
+            key={photoUrl}
             src={photoUrl}
             alt={`${employee.firstName || ""} ${employee.lastName || ""}`}
             width="55"
@@ -101,17 +68,16 @@ function EmployeePhoto({ employee }) {
                 objectFit: "cover",
                 objectPosition: "center",
                 border: "2px solid #0d6efd",
-                background: "#f1f5f9"
+                background: "#f1f5f9",
+                flexShrink: 0
             }}
         />
-
     );
 }
 
-
-/* =========================================
-   EMPLOYEE LIST COMPONENT
-========================================= */
+// ==========================================
+// EMPLOYEE LIST
+// ==========================================
 
 function EmployeeList() {
 
@@ -125,17 +91,13 @@ function EmployeeList() {
 
     const recordsPerPage = 5;
 
-
-    /* =====================================
-       LOAD EMPLOYEES
-    ===================================== */
+    // ==========================================
+    // LOAD EMPLOYEES
+    // ==========================================
 
     useEffect(() => {
-
         loadEmployees();
-
     }, []);
-
 
     const loadEmployees = async () => {
 
@@ -143,18 +105,15 @@ function EmployeeList() {
 
             setLoading(true);
 
-            const res = await API.get("/admin/employees");
+            const response = await API.get("/admin/employees");
 
-            setEmployees(res.data);
+            setEmployees(response.data || []);
 
             setCurrentPage(1);
 
         } catch (error) {
 
-            console.error(
-                "Error loading employees:",
-                error
-            );
+            console.error("Employee loading error:", error);
 
         } finally {
 
@@ -163,10 +122,9 @@ function EmployeeList() {
         }
     };
 
-
-    /* =====================================
-       DELETE EMPLOYEE
-    ===================================== */
+    // ==========================================
+    // DELETE EMPLOYEE
+    // ==========================================
 
     const deleteEmployee = async (id) => {
 
@@ -178,28 +136,30 @@ function EmployeeList() {
 
             await API.delete(`/admin/employees/${id}`);
 
+            alert("Employee deleted successfully.");
+
             await loadEmployees();
 
         } catch (error) {
 
-            console.error(
-                "Error deleting employee:",
-                error
-            );
+            console.error("Employee deletion error:", error);
 
+            alert(
+                error.response?.data?.message ||
+                "Unable to delete employee."
+            );
         }
     };
 
-
-    /* =====================================
-       SEARCH EMPLOYEE
-    ===================================== */
+    // ==========================================
+    // SEARCH EMPLOYEE
+    // ==========================================
 
     const searchEmployee = async () => {
 
         if (!keyword.trim()) {
 
-            loadEmployees();
+            await loadEmployees();
 
             return;
         }
@@ -208,20 +168,17 @@ function EmployeeList() {
 
             setLoading(true);
 
-            const res = await API.get(
+            const response = await API.get(
                 `/admin/employees/search?keyword=${encodeURIComponent(keyword.trim())}`
             );
 
-            setEmployees(res.data);
+            setEmployees(response.data || []);
 
             setCurrentPage(1);
 
         } catch (error) {
 
-            console.error(
-                "Error searching employees:",
-                error
-            );
+            console.error("Employee search error:", error);
 
         } finally {
 
@@ -230,10 +187,9 @@ function EmployeeList() {
         }
     };
 
-
-    /* =====================================
-       RESET SEARCH
-    ===================================== */
+    // ==========================================
+    // RESET SEARCH
+    // ==========================================
 
     const resetSearch = () => {
 
@@ -243,33 +199,28 @@ function EmployeeList() {
 
     };
 
-
-    /* =====================================
-       PAGINATION
-    ===================================== */
-
-    const lastIndex = currentPage * recordsPerPage;
-
-    const firstIndex = lastIndex - recordsPerPage;
-
-    const currentEmployees = employees.slice(
-        firstIndex,
-        lastIndex
-    );
+    // ==========================================
+    // PAGINATION
+    // ==========================================
 
     const totalPages = Math.ceil(
         employees.length / recordsPerPage
     );
 
+    const firstIndex =
+        (currentPage - 1) * recordsPerPage;
 
-    /* =====================================
-       UI
-    ===================================== */
+    const currentEmployees = employees.slice(
+        firstIndex,
+        firstIndex + recordsPerPage
+    );
+
+    // ==========================================
+    // UI
+    // ==========================================
 
     return (
-
         <>
-
             <Navbar />
 
             <div className="d-flex">
@@ -278,10 +229,7 @@ function EmployeeList() {
 
                 <div className="container-fluid p-4">
 
-                    {/* EMPLOYEE HEADER */}
-
                     <div className="card shadow border-0 mb-4">
-
                         <div className="card-body">
 
                             <h2 className="mb-1">
@@ -293,35 +241,33 @@ function EmployeeList() {
                             </p>
 
                         </div>
-
                     </div>
 
-
-                    {/* SEARCH BAR */}
+                    {/* SEARCH */}
 
                     <div className="card shadow-sm mb-4">
-
                         <div className="card-body">
 
-                            <div className="d-flex justify-content-between align-items-center">
+                            <div className="d-flex justify-content-between align-items-center flex-wrap gap-3">
 
-                                <div
-                                    className="d-flex"
-                                    style={{ width: "70%" }}
-                                >
+                                <div className="d-flex flex-wrap gap-2 flex-grow-1">
 
                                     <input
                                         type="text"
-                                        className="form-control me-2"
+                                        className="form-control"
+                                        style={{ maxWidth: "400px" }}
                                         placeholder="🔍 Search Employee..."
                                         value={keyword}
-                                        onChange={(e) =>
-                                            setKeyword(e.target.value)
-                                        }
+                                        onChange={e => setKeyword(e.target.value)}
+                                        onKeyDown={e => {
+                                            if (e.key === "Enter") {
+                                                searchEmployee();
+                                            }
+                                        }}
                                     />
 
                                     <button
-                                        className="btn btn-primary me-2"
+                                        className="btn btn-primary"
                                         onClick={searchEmployee}
                                         disabled={loading}
                                     >
@@ -338,7 +284,6 @@ function EmployeeList() {
 
                                 </div>
 
-
                                 <Link
                                     to="/admin/employees/add"
                                     className="btn btn-success"
@@ -347,16 +292,12 @@ function EmployeeList() {
                                 </Link>
 
                             </div>
-
                         </div>
-
                     </div>
-
 
                     {/* EMPLOYEE TABLE */}
 
                     <div className="card shadow">
-
                         <div className="card-body">
 
                             <div className="table-responsive">
@@ -364,9 +305,7 @@ function EmployeeList() {
                                 <table className="table table-hover align-middle">
 
                                     <thead className="table-dark">
-
                                         <tr>
-
                                             <th>#</th>
                                             <th>Photo</th>
                                             <th>Code</th>
@@ -377,25 +316,18 @@ function EmployeeList() {
                                             <th>Designation</th>
                                             <th>Status</th>
                                             <th>Action</th>
-
                                         </tr>
-
                                     </thead>
-
 
                                     <tbody>
 
                                         {loading ? (
 
                                             <tr>
-
-                                                <td
-                                                    colSpan="10"
-                                                    className="text-center p-4"
-                                                >
-                                                    Loading employees...
+                                                <td colSpan="10" className="text-center p-4">
+                                                    <div className="spinner-border text-primary"></div>
+                                                    <p className="mt-2 mb-0">Loading employees...</p>
                                                 </td>
-
                                             </tr>
 
                                         ) : currentEmployees.length > 0 ? (
@@ -404,73 +336,37 @@ function EmployeeList() {
 
                                                 <tr key={emp.id}>
 
+                                                    <td>{firstIndex + index + 1}</td>
+
                                                     <td>
-                                                        {firstIndex + index + 1}
+                                                        <EmployeePhoto employee={emp} />
                                                     </td>
 
-
-                                                    {/* EMPLOYEE PHOTO */}
-
                                                     <td>
-
-                                                        <EmployeePhoto
-                                                            employee={emp}
-                                                        />
-
+                                                        <strong>{emp.employeeCode}</strong>
                                                     </td>
 
-
                                                     <td>
-
-                                                        <strong>
-                                                            {emp.employeeCode}
-                                                        </strong>
-
+                                                        {emp.firstName} {emp.lastName}
                                                     </td>
 
+                                                    <td>{emp.email}</td>
+
+                                                    <td>{emp.phone}</td>
 
                                                     <td>
-
-                                                        {emp.firstName}{" "}
-                                                        {emp.lastName}
-
-                                                    </td>
-
-
-                                                    <td>
-                                                        {emp.email}
-                                                    </td>
-
-
-                                                    <td>
-                                                        {emp.phone}
-                                                    </td>
-
-
-                                                    <td>
-
                                                         <span className="badge bg-info">
-
                                                             {emp.department?.departmentName || "N/A"}
-
                                                         </span>
-
                                                     </td>
 
-
                                                     <td>
-
                                                         <span className="badge bg-secondary">
-
                                                             {emp.designation?.designationName || "N/A"}
-
                                                         </span>
-
                                                     </td>
 
-
                                                     <td>
-
                                                         <span
                                                             className={`badge ${
                                                                 emp.status === "ACTIVE"
@@ -478,37 +374,28 @@ function EmployeeList() {
                                                                     : "bg-danger"
                                                             }`}
                                                         >
-
-                                                            {emp.status}
-
+                                                            {emp.status || "N/A"}
                                                         </span>
-
                                                     </td>
 
-
                                                     <td>
-
-                                                        <div className="d-flex">
+                                                        <div className="d-flex gap-2">
 
                                                             <Link
                                                                 to={`/admin/employees/edit/${emp.id}`}
-                                                                className="btn btn-warning btn-sm me-2"
+                                                                className="btn btn-warning btn-sm"
                                                             >
                                                                 ✏ Edit
                                                             </Link>
 
-
                                                             <button
                                                                 className="btn btn-danger btn-sm"
-                                                                onClick={() =>
-                                                                    deleteEmployee(emp.id)
-                                                                }
+                                                                onClick={() => deleteEmployee(emp.id)}
                                                             >
                                                                 🗑 Delete
                                                             </button>
 
                                                         </div>
-
                                                     </td>
 
                                                 </tr>
@@ -518,16 +405,9 @@ function EmployeeList() {
                                         ) : (
 
                                             <tr>
-
-                                                <td
-                                                    colSpan="10"
-                                                    className="text-center p-4"
-                                                >
-
+                                                <td colSpan="10" className="text-center p-4">
                                                     No Employees Found
-
                                                 </td>
-
                                             </tr>
 
                                         )}
@@ -537,54 +417,35 @@ function EmployeeList() {
                                 </table>
 
                             </div>
-
                         </div>
-
                     </div>
-
 
                     {/* PAGINATION */}
 
-                    <div className="d-flex justify-content-between align-items-center mt-4">
+                    <div className="d-flex justify-content-between align-items-center mt-4 flex-wrap gap-2">
 
-                        <div>
-
-                            <strong>
-                                Total Employees: {employees.length}
-                            </strong>
-
-                        </div>
-
+                        <strong>
+                            Total Employees: {employees.length}
+                        </strong>
 
                         <div>
 
                             <button
                                 className="btn btn-outline-primary me-2"
                                 disabled={currentPage === 1 || loading}
-                                onClick={() =>
-                                    setCurrentPage(prev => prev - 1)
-                                }
+                                onClick={() => setCurrentPage(prev => prev - 1)}
                             >
                                 ⬅ Previous
                             </button>
 
-
                             <span className="fw-bold">
-
                                 Page {totalPages === 0 ? 0 : currentPage} of {totalPages}
-
                             </span>
-
 
                             <button
                                 className="btn btn-outline-primary ms-2"
-                                disabled={
-                                    currentPage >= totalPages ||
-                                    loading
-                                }
-                                onClick={() =>
-                                    setCurrentPage(prev => prev + 1)
-                                }
+                                disabled={currentPage >= totalPages || loading}
+                                onClick={() => setCurrentPage(prev => prev + 1)}
                             >
                                 Next ➡
                             </button>
@@ -594,13 +455,9 @@ function EmployeeList() {
                     </div>
 
                 </div>
-
             </div>
-
         </>
-
     );
-
 }
 
 export default EmployeeList;

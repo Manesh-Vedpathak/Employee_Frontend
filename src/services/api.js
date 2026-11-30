@@ -1,10 +1,11 @@
 import axios from "axios";
 
 const API = axios.create({
+
     baseURL: "https://employee-backend-rwgr.onrender.com/api",
-    headers: {
-        "Content-Type": "application/json"
-    }
+
+    timeout: 60000
+
 });
 
 // ==========================================
@@ -12,16 +13,18 @@ const API = axios.create({
 // ==========================================
 
 API.interceptors.request.use(
+
     (config) => {
 
-        // Do not send an old JWT token to login/register
         const publicEndpoints = [
             "/auth/login",
             "/auth/register"
         ];
 
+        const requestUrl = (config.url || "").replace(/\/$/, "");
+
         const isPublicEndpoint = publicEndpoints.some(
-            endpoint => config.url?.replace(/\/$/, "").endsWith(endpoint)
+            endpoint => requestUrl.endsWith(endpoint)
         );
 
         if (!isPublicEndpoint) {
@@ -29,16 +32,19 @@ API.interceptors.request.use(
             const token = localStorage.getItem("token");
 
             if (token) {
+
                 config.headers.Authorization = `Bearer ${token}`;
+
             }
         }
 
         return config;
+
     },
 
     (error) => Promise.reject(error)
-);
 
+);
 
 // ==========================================
 // RESPONSE INTERCEPTOR
@@ -60,8 +66,9 @@ API.interceptors.response.use(
                 requestUrl.includes("/auth/login") ||
                 requestUrl.includes("/auth/register");
 
-            // Only clear session for unauthorized requests.
-            // 403 can mean insufficient permissions, not an expired token.
+            // Clear session only for unauthorized requests.
+            // Do not clear session for 403 permission errors.
+
             if (status === 401 && !isLoginOrRegister) {
 
                 localStorage.removeItem("token");
@@ -70,11 +77,14 @@ API.interceptors.response.use(
                 localStorage.removeItem("username");
 
                 window.location.href = "/";
+
             }
         }
 
         return Promise.reject(error);
+
     }
+
 );
 
 export default API;

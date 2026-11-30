@@ -7,18 +7,11 @@ import Navbar from "../../components/Navbar";
 import AdminSidebar from "../../components/AdminSidebar";
 import ImageCropModal from "../../components/ImageCropModal";
 
-
 function AddEmployee() {
 
     const navigate = useNavigate();
 
-
-    // =====================================================
-    // EMPLOYEE FORM
-    // =====================================================
-
     const [employee, setEmployee] = useState({
-
         employeeCode: "",
         firstName: "",
         lastName: "",
@@ -28,352 +21,227 @@ function AddEmployee() {
         dob: "",
         address: "",
         joiningDate: "",
-
         departmentId: "",
         designationId: "",
-
         status: "ACTIVE",
-
         username: "",
         password: ""
-
     });
 
+    const [departments, setDepartments] = useState([]);
+    const [designations, setDesignations] = useState([]);
 
-    // =====================================================
-    // DEPARTMENT / DESIGNATION
-    // =====================================================
+    const [photo, setPhoto] = useState(null);
+    const [photoPreview, setPhotoPreview] = useState(null);
+    const [cropImage, setCropImage] = useState(null);
 
-    const [departments, setDepartments] =
-        useState([]);
-
-    const [designations, setDesignations] =
-        useState([]);
-
-
-    // =====================================================
-    // PHOTO
-    // =====================================================
-
-    const [photo, setPhoto] =
-        useState(null);
-
-    const [photoPreview, setPhotoPreview] =
-        useState(null);
-
-    const [cropImage, setCropImage] =
-        useState(null);
-
-
-    // =====================================================
-    // LOAD DATA
-    // =====================================================
+    const [loading, setLoading] = useState(false);
 
     useEffect(() => {
-
         loadDepartments();
-
         loadDesignations();
-
     }, []);
 
-
-    // =====================================================
-    // LOAD DEPARTMENTS
-    // =====================================================
-
     const loadDepartments = async () => {
-
         try {
-
-            const res =
-                await API.get(
-                    "/admin/departments"
-                );
-
-            setDepartments(
-                res.data
-            );
-
+            const res = await API.get("/admin/departments");
+            setDepartments(res.data);
         } catch (error) {
-
-            console.log(
-                "Department error:",
-                error
-            );
-
+            console.error("Department loading error:", error);
         }
-
     };
-
-
-    // =====================================================
-    // LOAD DESIGNATIONS
-    // =====================================================
 
     const loadDesignations = async () => {
-
         try {
-
-            const res =
-                await API.get(
-                    "/admin/designations"
-                );
-
-            setDesignations(
-                res.data
-            );
-
+            const res = await API.get("/admin/designations");
+            setDesignations(res.data);
         } catch (error) {
-
-            console.log(
-                "Designation error:",
-                error
-            );
-
+            console.error("Designation loading error:", error);
         }
-
     };
-
-
-    // =====================================================
-    // HANDLE FORM CHANGE
-    // =====================================================
 
     const handleChange = (e) => {
+        const { name, value } = e.target;
 
-        setEmployee({
-
-            ...employee,
-
-            [e.target.name]:
-                e.target.value
-
-        });
-
+        setEmployee(prev => ({
+            ...prev,
+            [name]: value
+        }));
     };
 
-
-    // =====================================================
+    // ==========================================
     // SELECT PHOTO
-    // =====================================================
+    // ==========================================
 
     const handlePhoto = (e) => {
 
-        const file =
-            e.target.files[0];
+        const file = e.target.files?.[0];
 
+        if (!file) return;
 
-        if (!file) {
-
+        if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
+            alert("Only JPG, PNG and WEBP images are allowed.");
+            e.target.value = "";
             return;
-
         }
 
-
-        // Check image
-
-        if (!file.type.startsWith("image/")) {
-
-            alert(
-                "Please select an image file."
-            );
-
+        if (file.size > 5 * 1024 * 1024) {
+            alert("Image size must not exceed 5 MB.");
+            e.target.value = "";
             return;
-
         }
 
+        const imageUrl = URL.createObjectURL(file);
 
-        // Create temporary image URL
+        setCropImage(imageUrl);
 
-        const imageUrl =
-            URL.createObjectURL(file);
-
-
-        // Open crop modal
-
-        setCropImage(
-            imageUrl
-        );
-
+        e.target.value = "";
     };
 
-
-    // =====================================================
+    // ==========================================
     // AFTER CROP
-    // =====================================================
+    // ==========================================
 
     const handleCrop = (croppedFile) => {
 
-        // Save cropped file
+        if (!croppedFile) return;
 
-        setPhoto(
-            croppedFile
-        );
+        if (photoPreview) {
+            URL.revokeObjectURL(photoPreview);
+        }
 
+        setPhoto(croppedFile);
 
-        // Create preview
+        const previewUrl = URL.createObjectURL(croppedFile);
 
-        const previewUrl =
-            URL.createObjectURL(
-                croppedFile
-            );
+        setPhotoPreview(previewUrl);
 
+        if (cropImage) {
+            URL.revokeObjectURL(cropImage);
+        }
 
-        setPhotoPreview(
-            previewUrl
-        );
-
-
-        // Close crop modal
-
-        setCropImage(
-            null
-        );
-
+        setCropImage(null);
     };
-
-
-    // =====================================================
-    // CANCEL CROP
-    // =====================================================
 
     const cancelCrop = () => {
 
-        setCropImage(
-            null
-        );
+        if (cropImage) {
+            URL.revokeObjectURL(cropImage);
+        }
 
+        setCropImage(null);
     };
 
+    // ==========================================
+    // UPLOAD PHOTO
+    // ==========================================
 
-    // =====================================================
+    const uploadEmployeePhoto = async (employeeId) => {
+
+        if (!photo) return null;
+
+        const formData = new FormData();
+
+        formData.append("file", photo);
+
+        const response = await API.post(
+            `/admin/employees/${employeeId}/upload-photo`,
+            formData
+        );
+
+        return response.data;
+    };
+
+    // ==========================================
     // SAVE EMPLOYEE
-    // =====================================================
+    // ==========================================
 
     const saveEmployee = async (e) => {
 
         e.preventDefault();
 
+        if (loading) return;
 
         try {
 
-            // ---------------------------------------------
-            // SAVE EMPLOYEE INFORMATION
-            // ---------------------------------------------
+            setLoading(true);
 
-            const res =
-                await API.post(
-                    "/admin/employees",
-                    employee
-                );
+            // First create employee
+            const response = await API.post(
+                "/admin/employees",
+                employee
+            );
 
+            const employeeId = response.data.id;
 
-            // ---------------------------------------------
-            // UPLOAD CROPPED PHOTO
-            // ---------------------------------------------
+            if (!employeeId) {
+                throw new Error("Employee ID was not returned by the server.");
+            }
 
+            // Then upload selected photo
             if (photo) {
 
-                const formData =
-                    new FormData();
-
-
-                formData.append(
-                    "file",
-                    photo
-                );
-
-
-                await API.post(
-
-                    `/admin/employees/${res.data.id}/upload-photo`,
-
-                    formData,
-
-                    {
-                        headers: {
-                            "Content-Type":
-                                "multipart/form-data"
-                        }
-                    }
-
-                );
+                await uploadEmployeePhoto(employeeId);
 
             }
 
-
-            // ---------------------------------------------
-            // SUCCESS
-            // ---------------------------------------------
-
             alert(
-                "Employee Added Successfully"
+                photo
+                    ? "Employee and photo added successfully!"
+                    : "Employee added successfully!"
             );
 
-
-            navigate(
-                "/admin/employees"
-            );
-
+            navigate("/admin/employees");
 
         } catch (error) {
 
-            console.log(
-                "Add employee error:",
-                error
-            );
+            console.error("Add employee error:", error);
 
+            const message =
+                error.response?.data?.message ||
+                error.response?.data ||
+                error.message ||
+                "Failed to add employee.";
 
             alert(
-                error.response?.data ||
-                "Failed to Add Employee"
+                typeof message === "string"
+                    ? message
+                    : "Failed to add employee. Please check server logs."
             );
 
-        }
+        } finally {
 
+            setLoading(false);
+
+        }
     };
 
-
-    // =====================================================
-    // JSX
-    // =====================================================
+    // ==========================================
+    // UI
+    // ==========================================
 
     return (
-
         <>
-
             <Navbar />
-
 
             <div className="d-flex">
 
-
                 <AdminSidebar />
 
-
                 <div className="container-fluid p-4">
-
-
 
                     <div className="row justify-content-center">
 
                         <div className="col-lg-10">
 
-
                             <div className="card shadow-lg border-0">
-
-
-                                {/* HEADER */}
 
                                 <div
                                     className="card-header text-white"
                                     style={{
-                                        background:
-                                            "linear-gradient(90deg,#0d6efd,#6610f2)"
+                                        background: "linear-gradient(90deg,#0d6efd,#6610f2)"
                                     }}
                                 >
-
                                     <h3 className="mb-0">
                                         👨‍💼 Add New Employee
                                     </h3>
@@ -381,414 +249,204 @@ function AddEmployee() {
                                     <small>
                                         Fill employee information to create a new account
                                     </small>
-
                                 </div>
-
 
                                 <div className="card-body p-4">
 
-
-                                    <form
-                                        onSubmit={
-                                            saveEmployee
-                                        }
-                                    >
-
+                                    <form onSubmit={saveEmployee}>
 
                                         <div className="row">
 
-
-                                            {/* =================================================
-                                                PERSONAL INFORMATION
-                                            ================================================= */}
-
                                             <div className="col-12">
-
                                                 <h4 className="text-primary mb-3">
                                                     👤 Personal Information
                                                 </h4>
-
                                                 <hr />
-
                                             </div>
 
-
-                                            {/* EMPLOYEE CODE */}
-
                                             <div className="col-md-6 mb-3">
-
                                                 <label className="form-label fw-bold">
                                                     Employee Code
                                                 </label>
-
                                                 <input
-                                                    type="text"
                                                     className="form-control form-control-lg"
                                                     name="employeeCode"
-                                                    placeholder="Enter Employee Code"
-                                                    value={
-                                                        employee.employeeCode
-                                                    }
-                                                    onChange={
-                                                        handleChange
-                                                    }
+                                                    value={employee.employeeCode}
+                                                    onChange={handleChange}
                                                     required
                                                 />
-
                                             </div>
 
-
-                                            {/* FIRST NAME */}
-
                                             <div className="col-md-6 mb-3">
-
                                                 <label className="form-label fw-bold">
                                                     First Name
                                                 </label>
-
                                                 <input
-                                                    type="text"
                                                     className="form-control form-control-lg"
                                                     name="firstName"
-                                                    placeholder="Enter First Name"
-                                                    value={
-                                                        employee.firstName
-                                                    }
-                                                    onChange={
-                                                        handleChange
-                                                    }
+                                                    value={employee.firstName}
+                                                    onChange={handleChange}
                                                     required
                                                 />
-
                                             </div>
 
-
-                                            {/* LAST NAME */}
-
                                             <div className="col-md-6 mb-3">
-
                                                 <label className="form-label fw-bold">
                                                     Last Name
                                                 </label>
-
                                                 <input
-                                                    type="text"
                                                     className="form-control form-control-lg"
                                                     name="lastName"
-                                                    placeholder="Enter Last Name"
-                                                    value={
-                                                        employee.lastName
-                                                    }
-                                                    onChange={
-                                                        handleChange
-                                                    }
+                                                    value={employee.lastName}
+                                                    onChange={handleChange}
                                                     required
                                                 />
-
                                             </div>
 
-
-                                            {/* EMAIL */}
-
                                             <div className="col-md-6 mb-3">
-
                                                 <label className="form-label fw-bold">
                                                     Email Address
                                                 </label>
-
                                                 <input
                                                     type="email"
                                                     className="form-control form-control-lg"
                                                     name="email"
-                                                    placeholder="Enter Email"
-                                                    value={
-                                                        employee.email
-                                                    }
-                                                    onChange={
-                                                        handleChange
-                                                    }
+                                                    value={employee.email}
+                                                    onChange={handleChange}
                                                     required
                                                 />
-
                                             </div>
 
-
-                                            {/* PHONE */}
-
                                             <div className="col-md-6 mb-3">
-
                                                 <label className="form-label fw-bold">
                                                     Phone Number
                                                 </label>
-
                                                 <input
-                                                    type="text"
                                                     className="form-control form-control-lg"
                                                     name="phone"
-                                                    placeholder="Enter Phone Number"
-                                                    value={
-                                                        employee.phone
-                                                    }
-                                                    onChange={
-                                                        handleChange
-                                                    }
+                                                    value={employee.phone}
+                                                    onChange={handleChange}
                                                 />
-
                                             </div>
 
-
-                                            {/* GENDER */}
-
                                             <div className="col-md-6 mb-3">
-
                                                 <label className="form-label fw-bold">
                                                     Gender
                                                 </label>
-
                                                 <select
                                                     className="form-select form-select-lg"
                                                     name="gender"
-                                                    value={
-                                                        employee.gender
-                                                    }
-                                                    onChange={
-                                                        handleChange
-                                                    }
+                                                    value={employee.gender}
+                                                    onChange={handleChange}
                                                 >
-
-                                                    <option value="">
-                                                        Select Gender
-                                                    </option>
-
-                                                    <option value="Male">
-                                                        Male
-                                                    </option>
-
-                                                    <option value="Female">
-                                                        Female
-                                                    </option>
-
+                                                    <option value="">Select Gender</option>
+                                                    <option value="Male">Male</option>
+                                                    <option value="Female">Female</option>
                                                 </select>
-
                                             </div>
 
-
-                                            {/* DOB */}
-
                                             <div className="col-md-6 mb-3">
-
                                                 <label className="form-label fw-bold">
                                                     Date of Birth
                                                 </label>
-
                                                 <input
                                                     type="date"
                                                     className="form-control form-control-lg"
                                                     name="dob"
-                                                    value={
-                                                        employee.dob
-                                                    }
-                                                    onChange={
-                                                        handleChange
-                                                    }
+                                                    value={employee.dob}
+                                                    onChange={handleChange}
                                                 />
-
                                             </div>
 
-
-                                            {/* JOINING DATE */}
-
                                             <div className="col-md-6 mb-3">
-
                                                 <label className="form-label fw-bold">
                                                     Joining Date
                                                 </label>
-
                                                 <input
                                                     type="date"
                                                     className="form-control form-control-lg"
                                                     name="joiningDate"
-                                                    value={
-                                                        employee.joiningDate
-                                                    }
-                                                    onChange={
-                                                        handleChange
-                                                    }
+                                                    value={employee.joiningDate}
+                                                    onChange={handleChange}
                                                 />
-
                                             </div>
 
-
-                                            {/* ADDRESS */}
-
                                             <div className="col-12 mb-4">
-
                                                 <label className="form-label fw-bold">
                                                     Address
                                                 </label>
-
                                                 <textarea
                                                     className="form-control"
                                                     rows="3"
                                                     name="address"
-                                                    placeholder="Enter Full Address"
-                                                    value={
-                                                        employee.address
-                                                    }
-                                                    onChange={
-                                                        handleChange
-                                                    }
+                                                    value={employee.address}
+                                                    onChange={handleChange}
                                                 />
-
                                             </div>
 
-
-                                            {/* =================================================
-                                                JOB INFORMATION
-                                            ================================================= */}
-
                                             <div className="col-12 mt-3">
-
                                                 <h4 className="text-primary mb-3">
                                                     🏢 Job Information
                                                 </h4>
-
                                                 <hr />
-
                                             </div>
 
-
-                                            {/* DEPARTMENT */}
-
                                             <div className="col-md-6 mb-3">
-
                                                 <label className="form-label fw-bold">
                                                     Department
                                                 </label>
-
                                                 <select
                                                     className="form-select form-select-lg"
                                                     name="departmentId"
-                                                    value={
-                                                        employee.departmentId
-                                                    }
-                                                    onChange={
-                                                        handleChange
-                                                    }
+                                                    value={employee.departmentId}
+                                                    onChange={handleChange}
                                                     required
                                                 >
-
-                                                    <option value="">
-                                                        Select Department
-                                                    </option>
-
-                                                    {departments.map(
-                                                        (dep) => (
-
-                                                            <option
-                                                                key={
-                                                                    dep.id
-                                                                }
-                                                                value={
-                                                                    dep.id
-                                                                }
-                                                            >
-                                                                {
-                                                                    dep.departmentName
-                                                                }
-                                                            </option>
-
-                                                        )
-                                                    )}
-
+                                                    <option value="">Select Department</option>
+                                                    {departments.map(dep => (
+                                                        <option key={dep.id} value={dep.id}>
+                                                            {dep.departmentName}
+                                                        </option>
+                                                    ))}
                                                 </select>
-
                                             </div>
 
-
-                                            {/* DESIGNATION */}
-
                                             <div className="col-md-6 mb-3">
-
                                                 <label className="form-label fw-bold">
                                                     Designation
                                                 </label>
-
                                                 <select
                                                     className="form-select form-select-lg"
                                                     name="designationId"
-                                                    value={
-                                                        employee.designationId
-                                                    }
-                                                    onChange={
-                                                        handleChange
-                                                    }
+                                                    value={employee.designationId}
+                                                    onChange={handleChange}
                                                     required
                                                 >
-
-                                                    <option value="">
-                                                        Select Designation
-                                                    </option>
-
-                                                    {designations.map(
-                                                        (des) => (
-
-                                                            <option
-                                                                key={
-                                                                    des.id
-                                                                }
-                                                                value={
-                                                                    des.id
-                                                                }
-                                                            >
-                                                                {
-                                                                    des.designationName
-                                                                }
-                                                            </option>
-
-                                                        )
-                                                    )}
-
+                                                    <option value="">Select Designation</option>
+                                                    {designations.map(des => (
+                                                        <option key={des.id} value={des.id}>
+                                                            {des.designationName}
+                                                        </option>
+                                                    ))}
                                                 </select>
-
                                             </div>
 
-
-                                            {/* STATUS */}
-
                                             <div className="col-md-6 mb-3">
-
                                                 <label className="form-label fw-bold">
                                                     Status
                                                 </label>
-
                                                 <select
                                                     className="form-select form-select-lg"
                                                     name="status"
-                                                    value={
-                                                        employee.status
-                                                    }
-                                                    onChange={
-                                                        handleChange
-                                                    }
+                                                    value={employee.status}
+                                                    onChange={handleChange}
                                                 >
-
-                                                    <option value="ACTIVE">
-                                                        ACTIVE
-                                                    </option>
-
-                                                    <option value="INACTIVE">
-                                                        INACTIVE
-                                                    </option>
-
+                                                    <option value="ACTIVE">ACTIVE</option>
+                                                    <option value="INACTIVE">INACTIVE</option>
                                                 </select>
-
                                             </div>
 
-
-                                            {/* =================================================
-                                                EMPLOYEE PHOTO
-                                            ================================================= */}
+                                            {/* EMPLOYEE PHOTO */}
 
                                             <div className="col-md-6 mb-3">
 
@@ -796,204 +454,121 @@ function AddEmployee() {
                                                     Employee Photo
                                                 </label>
 
-
                                                 <input
                                                     type="file"
                                                     className="form-control"
-                                                    accept="image/*"
-                                                    onChange={
-                                                        handlePhoto
-                                                    }
+                                                    accept="image/jpeg,image/png,image/webp"
+                                                    onChange={handlePhoto}
                                                 />
 
-
                                                 <small className="text-muted">
-                                                    Select a photo to adjust and crop it.
+                                                    JPG, PNG or WEBP. Maximum 5 MB.
                                                 </small>
 
-
-                                                {/* PHOTO PREVIEW */}
-
                                                 {photoPreview && (
-
                                                     <div className="mt-3">
 
                                                         <img
-                                                            src={
-                                                                photoPreview
-                                                            }
+                                                            src={photoPreview}
                                                             alt="Employee Preview"
-                                                            className="rounded-circle border shadow"
                                                             width="130"
                                                             height="130"
-                                                            style={{
-                                                                objectFit:
-                                                                    "cover"
-                                                            }}
+                                                            className="rounded-circle border border-3 border-primary shadow"
+                                                            style={{ objectFit: "cover" }}
                                                         />
 
-
                                                         <div className="mt-2">
-
                                                             <button
                                                                 type="button"
                                                                 className="btn btn-outline-primary btn-sm"
-                                                                onClick={() =>
-                                                                    setCropImage(
-                                                                        photoPreview
-                                                                    )
-                                                                }
+                                                                onClick={() => setCropImage(photoPreview)}
                                                             >
                                                                 ✂️ Adjust Photo
                                                             </button>
-
                                                         </div>
 
                                                     </div>
-
                                                 )}
 
                                             </div>
 
-
-                                            {/* =================================================
-                                                LOGIN CREDENTIALS
-                                            ================================================= */}
-
                                             <div className="col-12 mt-3">
-
                                                 <h4 className="text-primary mb-3">
                                                     🔐 Login Credentials
                                                 </h4>
-
                                                 <hr />
-
                                             </div>
 
-
-                                            {/* USERNAME */}
-
                                             <div className="col-md-6 mb-3">
-
                                                 <label className="form-label fw-bold">
                                                     Username
                                                 </label>
-
                                                 <input
-                                                    type="text"
                                                     className="form-control form-control-lg"
                                                     name="username"
-                                                    placeholder="Enter Username"
-                                                    value={
-                                                        employee.username
-                                                    }
-                                                    onChange={
-                                                        handleChange
-                                                    }
+                                                    value={employee.username}
+                                                    onChange={handleChange}
                                                     required
                                                 />
-
                                             </div>
 
-
-                                            {/* PASSWORD */}
-
                                             <div className="col-md-6 mb-3">
-
                                                 <label className="form-label fw-bold">
                                                     Password
                                                 </label>
-
                                                 <input
                                                     type="password"
                                                     className="form-control form-control-lg"
                                                     name="password"
-                                                    placeholder="Enter Password"
-                                                    value={
-                                                        employee.password
-                                                    }
-                                                    onChange={
-                                                        handleChange
-                                                    }
+                                                    value={employee.password}
+                                                    onChange={handleChange}
                                                     required
                                                 />
-
                                             </div>
-
 
                                         </div>
 
-
                                         <hr className="mt-4" />
-
-
-                                        {/* BUTTONS */}
 
                                         <div className="d-flex justify-content-end">
 
                                             <button
                                                 type="button"
                                                 className="btn btn-outline-secondary btn-lg me-3 px-4"
-                                                onClick={() =>
-                                                    navigate(
-                                                        "/admin/employees"
-                                                    )
-                                                }
+                                                disabled={loading}
+                                                onClick={() => navigate("/admin/employees")}
                                             >
-                                                ❌ Cancel
+                                                Cancel
                                             </button>
-
 
                                             <button
                                                 type="submit"
                                                 className="btn btn-success btn-lg px-4"
+                                                disabled={loading}
                                             >
-                                                💾 Save Employee
+                                                {loading ? "Saving..." : "💾 Save Employee"}
                                             </button>
 
                                         </div>
 
-
                                     </form>
 
-
                                 </div>
-
                             </div>
-
                         </div>
-
                     </div>
-
-
                 </div>
-
             </div>
 
-
-            {/* =================================================
-                IMAGE CROP MODAL
-            ================================================= */}
-
             {cropImage && (
-
                 <ImageCropModal
                     image={cropImage}
-                    onCancel={
-                        cancelCrop
-                    }
-                    onCrop={
-                        handleCrop
-                    }
+                    onCancel={cancelCrop}
+                    onCrop={handleCrop}
                 />
-
             )}
-
         </>
-
     );
-
 }
-
 
 export default AddEmployee;
