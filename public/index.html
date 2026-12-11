@@ -2,15 +2,15 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 
-    <meta name="color-scheme" content="light" />
     <meta name="theme-color" content="#FFFFFF" />
+    <meta name="color-scheme" content="light" />
 
     <meta
         name="description"
-        content="EmployeeHub - Employee Management System. Manage employees, attendance, leave and payroll efficiently."
+        content="EmployeeHub - Employee Management System"
     />
 
     <meta name="application-name" content="EmployeeHub" />
@@ -20,42 +20,26 @@
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
 
-    <!-- Favicon -->
     <link
         rel="icon"
         type="image/png"
         sizes="64x64"
-        href="%PUBLIC_URL%/employeehub-favicon.png"
+        href="/employeehub-favicon.png"
     />
 
-    <!-- Android Icon -->
-    <link
-        rel="icon"
-        type="image/png"
-        sizes="192x192"
-        href="%PUBLIC_URL%/employeehub-logo192.png"
-    />
-
-    <!-- Apple Icon -->
     <link
         rel="apple-touch-icon"
-        href="%PUBLIC_URL%/employeehub-logo192.png"
+        href="/employeehub-logo192.png"
     />
 
-    <!-- Manifest -->
-    <link
-        rel="manifest"
-        href="%PUBLIC_URL%/manifest.json"
-    />
+    <link rel="manifest" href="/manifest.json?v=2" />
 
     <title>EmployeeHub</title>
 </head>
 
 <body>
-    <noscript>
-        You need to enable JavaScript to run EmployeeHub.
-    </noscript>
-
     <div id="root"></div>
+
+    <script type="module" src="/src/main.jsx"></script>
 </body>
 </html>
