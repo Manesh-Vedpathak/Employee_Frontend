@@ -2,8 +2,8 @@
 {
   "id": "/",
   "short_name": "EmployeeHub",
-  "name": "EmployeeHub",
-  "description": "EmployeeHub - Employee Management System. Manage employees, attendance, leave, payroll and company operations efficiently.",
+  "name": "EmployeeHub - Employee Management System",
+  "description": "EmployeeHub - Employee Management System. Manage employees, attendance, leave and payroll efficiently.",
   "icons": [
     {
       "src": "/employeehub-logo192.png",
